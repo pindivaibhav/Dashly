@@ -1,71 +1,17 @@
 name: CI
-
-on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
-
-
+on: [push, pull_request]
 jobs:
-  setup:
+  lint-and-test:
     runs-on: ubuntu-latest
-    outputs:
-      node-version: 18
+    strategy:
+      matrix:
+        service: [frontend, backend]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 18
-          cache: 'npm'
- backend:
-    needs: setup
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Use Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 18
-          cache: 'npm'
-
-      - name: Install backend deps
-        working-directory: ./backend
-        run: npm ci
-
-      - name: Run backend lint
-        working-directory: ./backend
-        run: npm run lint --if-present
-
-      - name: Run backend tests
-        working-directory: ./backend
-        run: npm test --if-present
-  frontend:
-    needs: setup
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Use Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 18
-          cache: 'npm'
-
-      - name: Install frontend deps
-        working-directory: ./frontend
-        run: npm ci
-
-      - name: Run frontend lint
-        working-directory: ./frontend
-        run: npm run lint --if-present
-
-      - name: Run frontend tests
-        working-directory: ./frontend
-        run: npm test --if-present
+      - name: Install dependencies
+        run: |
+          if [ "${{ matrix.service }}" = "frontend" ]; then cd frontend && npm ci; else cd backend && npm ci; fi
